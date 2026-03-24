@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Produits – Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <h2 class="page-title mb-4"><i class="bi bi-box-seam me-2"></i>Produits</h2>
+
+    <!-- Filters -->
+    <div class="row mb-4 g-3">
+        <div class="col-md-3">
+            <label class="form-label text-light">Catégorie</label>
+            <select id="filter-category" class="form-select form-select-sm bg-dark text-light border-secondary">
+                <option value="Toutes">Toutes</option>
+                {% for cat in categories %}
+                <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label text-light">Sous-catégorie</label>
+            <select id="filter-subcategory" class="form-select form-select-sm bg-dark text-light border-secondary">
+                <option value="Toutes">Toutes</option>
+                {% for sc in sub_categories %}
+                <option value="{{ sc }}">{{ sc }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <!-- KPI cards -->
+    <div class="row g-3 mb-4" id="kpi-cards">
+        {% for key, label in kpi_labels.items() %}
+        <div class="col-md-3">
+            <div class="kpi-card">
+                <div class="kpi-label">{{ label }}</div>
+                <div class="kpi-value" id="kpi-{{ key }}">
+                    {% if key == 'avg_margin' %}
+                        {{ "%.1f"|format(kpis[key]) }}%
+                    {% elif key == 'nb_orders' %}
+                        {{ "{:,}".format(kpis[key]) }}
+                    {% else %}
+                        ${{ "{:,.0f}".format(kpis[key]) }}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="chart-container">
+                <div id="chart-scatter"></div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="chart-container">
+                <div id="chart-box"></div>
+            </div>
+        </div>
+    </div>
+    <div class="row g-3 mt-2">
+        <div class="col-12">
+            <div class="chart-container">
+                <div id="chart-top"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const scatterData = {{ scatter_json | safe }};
+    const boxData = {{ box_json | safe }};
+    const topData = {{ top_json | safe }};
+
+    renderPlotlyChart('chart-scatter', scatterData);
+    renderPlotlyChart('chart-box', boxData);
+    renderPlotlyChart('chart-top', topData);
+
+    // Chained category → sub-category dropdown
+    document.getElementById('filter-category').addEventListener('change', function() {
+        const params = {
+            category: this.value,
+            sub_category: 'Toutes',
+            page: 'products'
+        };
+        document.getElementById('filter-subcategory').value = 'Toutes';
+        fetchFilteredData(params).then(data => {
+            updateKPIs(data.kpis, data.kpi_labels);
+            renderPlotlyChart('chart-scatter', JSON.parse(data.charts.scatter));
+            renderPlotlyChart('chart-box', JSON.parse(data.charts.box));
+            renderPlotlyChart('chart-top', JSON.parse(data.charts.top));
+            // Update sub-category dropdown
+            updateSubCategoryDropdown(data.sub_categories);
+        });
+    });
+
+    document.getElementById('filter-subcategory').addEventListener('change', function() {
+        const params = {
+            category: document.getElementById('filter-category').value,
+            sub_category: this.value,
+            page: 'products'
+        };
+        fetchFilteredData(params).then(data => {
+            updateKPIs(data.kpis, data.kpi_labels);
+            renderPlotlyChart('chart-scatter', JSON.parse(data.charts.scatter));
+            renderPlotlyChart('chart-box', JSON.parse(data.charts.box));
+            renderPlotlyChart('chart-top', JSON.parse(data.charts.top));
+        });
+    });
+</script>
+{% endblock %}

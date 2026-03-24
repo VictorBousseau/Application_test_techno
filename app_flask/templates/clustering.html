@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Clustering – Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <h2 class="page-title mb-4"><i class="bi bi-diagram-3 me-2"></i>Analyse par clustering</h2>
+
+    <!-- Filter -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <label class="form-label text-light">
+                Nombre de clusters : <span id="cluster-count-label">5</span>
+            </label>
+            <input type="range" class="form-range" id="cluster-slider"
+                   min="2" max="10" value="5" step="1">
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="chart-container">
+                <div id="chart-dendro"></div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="chart-container">
+                <div id="chart-scatter"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="row g-3 mt-2">
+        <div class="col-12">
+            <div class="chart-container">
+                <h5 class="text-light mb-3">Détails des clusters par sous-catégorie</h5>
+                <div class="table-responsive">
+                    <table class="table table-dark table-striped table-hover" id="cluster-table">
+                        <thead>
+                            <tr>
+                                <th>Sous-catégorie</th>
+                                <th>Ventes</th>
+                                <th>Profit</th>
+                                <th>Quantité</th>
+                                <th>Remise moy.</th>
+                                <th>Marge moy.</th>
+                                <th>Commandes</th>
+                                <th>Cluster</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in table_data %}
+                            <tr>
+                                <td>{{ row.Sub_Category }}</td>
+                                <td>${{ "{:,.0f}".format(row.Total_Sales) }}</td>
+                                <td>${{ "{:,.0f}".format(row.Total_Profit) }}</td>
+                                <td>{{ "{:,.0f}".format(row.Total_Quantity) }}</td>
+                                <td>{{ "%.2f"|format(row.Avg_Discount) }}</td>
+                                <td>{{ "%.1f"|format(row.Avg_Margin) }}%</td>
+                                <td>{{ row.Nb_Orders }}</td>
+                                <td><span class="badge bg-info">{{ row.Cluster }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const dendroData = {{ dendro_json | safe }};
+    const scatterData = {{ scatter_json | safe }};
+
+    renderPlotlyChart('chart-dendro', dendroData);
+    renderPlotlyChart('chart-scatter', scatterData);
+
+    // Cluster slider
+    const slider = document.getElementById('cluster-slider');
+    const label = document.getElementById('cluster-count-label');
+    let debounceTimer;
+
+    slider.addEventListener('input', function() {
+        label.textContent = this.value;
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+            const params = { n_clusters: this.value, page: 'clustering' };
+            fetchFilteredData(params).then(data => {
+                renderPlotlyChart('chart-dendro', JSON.parse(data.charts.dendro));
+                renderPlotlyChart('chart-scatter', JSON.parse(data.charts.scatter));
+                updateClusterTable(data.table_data);
+            });
+        }, 300);
+    });
+</script>
+{% endblock %}

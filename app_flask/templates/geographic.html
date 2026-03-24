@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Géographie – Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <h2 class="page-title mb-4"><i class="bi bi-geo-alt me-2"></i>Analyse géographique</h2>
+
+    <!-- Filter -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <label class="form-label text-light">Région</label>
+            <select id="filter-region" class="form-select form-select-sm bg-dark text-light border-secondary">
+                <option value="Toutes">Toutes</option>
+                {% for r in regions %}
+                <option value="{{ r }}">{{ r }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <!-- KPI cards -->
+    <div class="row g-3 mb-4" id="kpi-cards">
+        {% for key, label in kpi_labels.items() %}
+        <div class="col-md-3">
+            <div class="kpi-card">
+                <div class="kpi-label">{{ label }}</div>
+                <div class="kpi-value" id="kpi-{{ key }}">
+                    {% if key == 'avg_margin' %}
+                        {{ "%.1f"|format(kpis[key]) }}%
+                    {% elif key == 'nb_orders' %}
+                        {{ "{:,}".format(kpis[key]) }}
+                    {% else %}
+                        ${{ "{:,.0f}".format(kpis[key]) }}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="chart-container">
+                <div id="chart-bar"></div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="chart-container">
+                <div id="chart-scatter"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const barData = {{ bar_json | safe }};
+    const scatterData = {{ scatter_json | safe }};
+
+    renderPlotlyChart('chart-bar', barData);
+    renderPlotlyChart('chart-scatter', scatterData);
+
+    document.getElementById('filter-region').addEventListener('change', function() {
+        const params = { region: this.value, page: 'geographic' };
+        fetchFilteredData(params).then(data => {
+            updateKPIs(data.kpis, data.kpi_labels);
+            renderPlotlyChart('chart-bar', JSON.parse(data.charts.bar));
+            renderPlotlyChart('chart-scatter', JSON.parse(data.charts.scatter));
+        });
+    });
+</script>
+{% endblock %}

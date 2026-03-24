@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git:*)",
+      "Bash(cd:*)",
+      "WebSearch",
+      "Bash(which python3:*)",
+      "Bash(python3:*)"
+    ]
+  }
+}
